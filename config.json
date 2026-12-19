@@ -1,0 +1,122 @@
+{
+  "jobbank": [
+    {
+      "locationstring": "Toronto",
+      "searchstring": "clinical trial manager"
+    },
+    {
+      "locationstring": "Toronto",
+      "searchstring": "clinical research associate"
+    },
+    {
+      "locationstring": "Toronto",
+      "searchstring": "clinical trial coordinator"
+    },
+    {
+      "locationstring": "Toronto",
+      "searchstring": "clinical operations"
+    },
+    {
+      "locationstring": "Toronto",
+      "searchstring": "clinical project manager"
+    },
+    {
+      "locationstring": "Toronto",
+      "searchstring": "clinical research coordinator"
+    }
+  ],
+  "linkedin": [
+    {
+      "location": "Toronto, Ontario, Canada",
+      "query": "clinical trial manager"
+    },
+    {
+      "location": "Toronto, Ontario, Canada",
+      "query": "senior clinical trial manager"
+    },
+    {
+      "location": "Toronto, Ontario, Canada",
+      "query": "clinical trial associate"
+    },
+    {
+      "location": "Toronto, Ontario, Canada",
+      "query": "clinical trial coordinator"
+    },
+    {
+      "location": "Toronto, Ontario, Canada",
+      "query": "clinical research associate"
+    },
+    {
+      "location": "Toronto, Ontario, Canada",
+      "query": "clinical research coordinator"
+    },
+    {
+      "location": "Toronto, Ontario, Canada",
+      "query": "clinical operations manager"
+    },
+    {
+      "location": "Toronto, Ontario, Canada",
+      "query": "director clinical operations"
+    },
+    {
+      "location": "Toronto, Ontario, Canada",
+      "query": "clinical operations associate"
+    },
+    {
+      "location": "Toronto, Ontario, Canada",
+      "query": "clinical operations coordinator"
+    },
+    {
+      "location": "Toronto, Ontario, Canada",
+      "query": "clinical project manager"
+    },
+    {
+      "location": "Toronto, Ontario, Canada",
+      "query": "clinical study manager"
+    },
+    {
+      "location": "Toronto, Ontario, Canada",
+      "query": "clinical trial specialist"
+    },
+    {
+      "location": "Toronto, Ontario, Canada",
+      "query": "study start-up clinical trial"
+    },
+    {
+      "location": "Canada",
+      "query": "clinical trial manager",
+      "remote": true
+    },
+    {
+      "location": "Canada",
+      "query": "clinical research associate",
+      "remote": true
+    },
+    {
+      "location": "Canada",
+      "query": "clinical operations manager",
+      "remote": true
+    },
+    {
+      "location": "Canada",
+      "query": "clinical project manager",
+      "remote": true
+    }
+  ],
+  "profile": "Clinical trial + clinical operations roles, all levels (clinical trial manager/associate/coordinator, clinical research associate/coordinator, clinical operations, clinical project manager, study manager, study start-up) - Toronto/GTA + remote Canada",
+  "wwr_keywords": [],
+  "dice": [
+    {
+      "query": "clinical trial manager"
+    },
+    {
+      "query": "clinical research associate"
+    },
+    {
+      "query": "clinical operations manager"
+    },
+    {
+      "query": "clinical project manager"
+    }
+  ]
+}
