@@ -21,6 +21,17 @@ https://brntng.github.io/job-tracker-clinical-trials/
   filter) + remote Canada for the remote queries
 - **Level:** all levels — no LinkedIn experience-level filter and no
   senior-title filter
+- **Relevance filter (2026-12-19):** LinkedIn/Job Bank search is loose
+  (Job Bank's RSS largely ignores the search string), so a title/company
+  relevance filter keeps only clinical trial / clinical research /
+  clinical operations roles — plus generic trial-function titles (project
+  management, quality, data, safety) at CRO/clinical-research employers.
+  Food service, spa, dental, nursing, patient-care, pharmacy,
+  medical-affairs, regulatory, sales and generic project roles are
+  dropped, as are care-delivery/insurance "clinical operations" titles;
+  hospital research titles (research coordinator/ethics) still count.
+  Stored listings that fail the filter are pruned on every run. First
+  audit: 35 of 108 live listings kept.
 - **Sources:** LinkedIn (guest), federal Job Bank, We Work Remotely, Dice —
   same fetch functions as the real estate tracker
 - **Queries:** 18 LinkedIn (14 Toronto + 4 remote Canada), 6 Job Bank, 4 Dice
