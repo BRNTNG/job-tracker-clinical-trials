@@ -14,6 +14,7 @@ import re
 import sqlite3
 import sys
 import time
+import unicodedata
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
@@ -61,6 +62,122 @@ def remote_in_scope(location):
 # restriction (the real estate tracker restricts to levels 2-3).
 def is_level_in_scope(title):
     return bool((title or "").strip())
+
+
+# --- Clinical relevance filter (Brian, 2026-12-19) ---
+# LinkedIn guest search and especially Job Bank's RSS ignore the search
+# string, so queries alone let through food-service, spa, dental, nursing,
+# patient-care, pharmacy, medical-affairs and generic project roles.
+# A listing is kept only if its title is a clinical trial / clinical
+# research / clinical operations role, or a generic trial-function title
+# (project management, quality, data, safety) at a CRO / clinical-research
+# employer. Care-delivery, insurance, dental, vet and home-care
+# "clinical operations/manager" titles are not trial roles and are dropped;
+# hospital research titles (research coordinator/ethics, clinical research)
+# still count.
+CARE_DELIVERY_EMPLOYERS = [
+    "bayshore", "paramed", "circle of care", "extendicare", "sienna",
+    "agecare", "southbridge", "william osler", "scarborough health",
+    "sinai health", "ontario health", "sheridan college", "dentalcorp",
+    "passion dental", "123dentist", "vetstrategy", "greenshield", "sobeys",
+    "hearinglife", "stimulate health", "lmc healthcare", "dynacare",
+    "sentrex", "mckesson", "canadian blood services", "halton region",
+    "ontario medical association", "heart & stroke", "caring touch",
+    "massimo healthcare", "medfall", "auxilium", "dairy max", "iqbal foods",
+    "subway", "cactus club", "madisons", "me spa", "aplin",
+    "right advice", "kfi", "real time networks", "eisa trading",
+    "ides canada", "th7266", "qu data", "scotiabank", "align technology",
+    "siemens healthineers", "royal drugs", "ontario medical supply",
+]
+TRIAL_EMPLOYERS = [
+    "iqvia", "icon strategic", "icon plc", "fortrea", "alimentiv",
+    "everest clinical", "headlands research", "pharmaceutical company",
+    "gsk", "roche", "astellas", "alignerr", "profound medical", "ppd",
+    "thermo fisher", "labcorp", "covance", "parexel", "syneos", "medpace",
+    "worldwide clinical", "ergomed", "novotech", "cencora",
+]
+CLINICAL_HARD_EXCLUDE = [re.compile(p, re.I) for p in [
+    r"\bfood\b", r"restaurant", r"\bspa\b", r"\bsales\b",
+    r"finance|financial controller", r"engineering", r"property manager",
+    r"dental", r"veterinar|animal hospital",
+    r"patient (care|flow|administrative|support|services)", r"\bpsp\b",
+    r"homecare|home health", r"pharmacy", r"reimbursement", r"\bepic\b",
+    r"mental health|addiction", r"critical care", r"anesthesia program",
+    r"wait times", r"client service|customer service", r"fulfillment",
+    r"resident (care|& family)", r"practice manager",
+    r"operations supervisor", r"nursing unit|registered nurse|\bnurse\b",
+    r"pediatrician", r"chief operating officer",
+    r"medical (affairs|director|advisor|strategy)|sciences medicales|medical science liaison",
+    r"regulatory affairs", r"specialty care representative",
+    r"procedure specialist",
+    r"clinical (lab|laboratory|specialist|services manager|manager,|implementation)",
+    r"clinical manager$", r"transfusion", r"drug checking",
+    r"quality & patient safety", r"quality improvement",
+    r"data governance", r"client onboarding", r"integration specialist",
+    r"simulation lab", r"communicable disease", r"stewardship",
+    r"account manager", r"program coordinator", r"project coordinator$",
+    r"program manager", r"hub patient", r"case manager",
+]]
+CLINICAL_STRONG = [re.compile(p, re.I) for p in [
+    r"clinical trial", r"clinical research", r"clinical study",
+    r"clinical operations", r"clinical opns", r"clinical data",
+    r"clinical distribution", r"clinical supply", r"clinical project",
+    r"clinical monitoring", r"clinical monitor", r"clinical scientist",
+    r"clinical development", r"study start-?up", r"study operations",
+    r"study manager", r"study coordinator", r"trial coordinator",
+    r"trial master file", r"\btmf\b", r"site activation",
+    r"site management", r"monitoring & site", r"patient recruitment",
+    r"\bcra\b", r"\bcras\b", r"\bcta\b", r"research coordinator",
+    r"research ethics", r"biosampling", r"drug safety",
+    r"pharmacovigilance", r"safety project", r"global safety",
+    r"medical monitor", r"research analyst", r"research assistant",
+    r"research student", r"researcher", r"real world evidence",
+    r"statistician", r"biostatistic", r"recherche clinique",
+    r"essais cliniques", r"coordonnateur de recherche",
+]]
+CLINICAL_CONTEXT = [re.compile(p, re.I) for p in [
+    r"project management", r"project manager", r"quality",
+    r"data manager", r"data management", r"data sciences", r"safety",
+    r"operations manager", r"study", r"trial", r"feasibility",
+    r"site contracts", r"contracts & budgets",
+]]
+
+
+def _norm_text(s):
+    s = unicodedata.normalize("NFKD", s or "")
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    return re.sub(r"\s+", " ", s.lower()).strip()
+
+
+def is_clinical_relevant(title, company):
+    t, c = _norm_text(title), _norm_text(company)
+    strong = any(p.search(t) for p in CLINICAL_STRONG)
+    if any(p.search(t) for p in CLINICAL_HARD_EXCLUDE):
+        # e.g. "Clinical Research Coordinator III (Nurse - Phase 1)"
+        if not (strong and ("clinical research" in t or "clinical trial" in t)):
+            return False
+    if any(x in c for x in CARE_DELIVERY_EMPLOYERS):
+        return any(p in t for p in ("clinical research", "research coordinator",
+                                     "research ethics", "clinical trial"))
+    if strong:
+        return True
+    if any(x in c for x in TRIAL_EMPLOYERS) and \
+            any(p.search(t) for p in CLINICAL_CONTEXT):
+        return True
+    return False
+
+
+def prune_irrelevant(con):
+    """Drop stored listings that fail the clinical relevance filter."""
+    rows = con.execute("SELECT source, ext_id, title, company FROM listings").fetchall()
+    removed = 0
+    for source, ext_id, title, company in rows:
+        if not is_clinical_relevant(title, company):
+            con.execute("DELETE FROM listings WHERE source=? AND ext_id=?",
+                        (source, ext_id))
+            removed += 1
+    con.commit()
+    return removed
 
 
 # Role-family categories derived from the search query / title, since the
@@ -430,7 +547,8 @@ def store(con, records):
     cutoff = (datetime.now(timezone.utc) - timedelta(days=90)).isoformat(timespec="seconds")
     new, dupes = [], 0
     for r in records:
-        if not r["title"] or not is_level_in_scope(r["title"]):
+        if not r["title"] or not is_level_in_scope(r["title"]) or \
+                not is_clinical_relevant(r["title"], r.get("company", "")):
             continue
         cur = con.execute("SELECT 1 FROM listings WHERE source=? AND ext_id=?",
                           (r["source"], r["ext_id"])).fetchone()
@@ -645,6 +763,9 @@ def prune_old(con, days=90):
 
 def main():
     if "--render" in sys.argv:
+        _con = init_db()
+        prune_irrelevant(_con)
+        _con.close()
         render()
         print(json.dumps({"rendered": DASHBOARD}))
         return
@@ -672,6 +793,7 @@ def main():
     records += fetch_wwr()
     records += fetch_dice([q["query"] for q in cfg.get("dice", [])])
     new, dupes = store(con, records)
+    relevance_pruned = prune_irrelevant(con)
     pruned = prune_old(con, days=90)
     con.close()
     render()
@@ -696,6 +818,7 @@ def main():
         "duplicates_skipped": dupes,
         "backfilled": backfilled,
         "pruned": pruned,
+        "relevance_pruned": relevance_pruned,
         "publish": publish_result,
         "new": [{"title": r["title"], "company": r["company"], "location": r["location"],
                  "url": r["url"], "source": SOURCE_LABEL.get(r["source"], r["source"]),
